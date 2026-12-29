@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   PRZYSTANEK LEŚNA 1.0
+   PRZYSTANEK LEŚNA 1.0.1
    Piotrek (deadpan, technika) + Marcin (emocjonalny, pasażerowie/bufet)
    + Lucyfer, kot-zawiadowca. 30 dni na uratowanie małej stacji.
    Czysty HTML/CSS/JS/Canvas, bez zależności. Działa na GitHub Pages
@@ -2389,84 +2389,93 @@ function drawChicken(c, ch) {
 function drawStoryTrain(c, tr) {
   const spec = TRAIN_TYPES[tr.type];
   const dir = tr.dir;
-  const wagonLen = 118, gap = 10, locoLen = 138;
-  const total = locoLen + tr.wagons * (wagonLen + gap);
-  const frontX = tr.x + dir * total / 2;
-  const swayAmp = clamp(tr.speed / 24, 0, 1) * 2.6;
-  const drawWagon = (cx, isLoco, idx) => {
-    const sway = Math.sin(tr.sway + idx * 1.35) * swayAmp;
-    const y = tr.laneY + sway * 0.35;
-    const len = isLoco ? locoLen : wagonLen;
-    const h = isLoco ? 62 : 56;
-    c.save(); c.translate(cx, y); c.rotate(sway * 0.0045 * dir); c.scale(dir, 1);
+  // Szyny rysowane są na laneY ± 6 (drawTrackLine) — dolna krawędź kół
+  // całego składu stoi dokładnie na dolnej szynie.
+  const railY = tr.laneY + 6;
+  // Delikatne kołysanie CAŁEGO składu (bez rotacji i przesunięć wagonów).
+  const bob = Math.sin(tr.sway) * clamp(tr.speed / 24, 0, 1) * 1.1;
+  const img = asset('train-' + (tr.type === 'specjalny' ? 'osobowy' : tr.type));
+  c.save();
+  c.translate(tr.x, railY + bob);
+  c.scale(dir, 1);
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    // Sprite to CAŁY skład: rysujemy go w naturalnych proporcjach,
+    // bez doklejanych wagonów i bez dodatkowych kół.
+    const aspect = img.naturalWidth / img.naturalHeight;
+    const len = Math.min(240 + tr.wagons * 95, 118 * aspect);
+    const h = len / aspect;
     c.fillStyle = 'rgba(0,0,0,.3)';
-    c.beginPath(); c.ellipse(0, 26, len / 2, 9, 0, 0, TAU); c.fill();
-    const img = isLoco ? asset('train-' + (tr.type === 'specjalny' ? 'osobowy' : tr.type)) : null;
-    if (img) {
-      c.drawImage(img, -len / 2, -h - 8, len, h + 34);
-    } else {
-      // pudło
+    c.beginPath(); c.ellipse(0, 2, len / 2, 8, 0, 0, TAU); c.fill();
+    // Dolna krawędź sprite'a (koła) zakotwiczona na linii toru (y=0).
+    c.drawImage(img, -len / 2, -h, len, h);
+    drawTrainHeadlight(c, len / 2, -h * 0.45);
+  } else {
+    // Fallback bez grafiki: lokomotywa + wagony kodem, koła dolną
+    // krawędzią na szynach (środek koła = railY - promień).
+    const wagonLen = 118, gap = 10, locoLen = 138;
+    const total = locoLen + tr.wagons * (wagonLen + gap);
+    const drawUnit = (cx, isLoco, idx) => {
+      const len = isLoco ? locoLen : wagonLen;
+      const h = isLoco ? 62 : 56;
+      const wheelR = tr.type === 'retro' && isLoco ? 13 : 10.5;
+      c.fillStyle = 'rgba(0,0,0,.3)';
+      c.beginPath(); c.ellipse(cx, 2, len / 2, 8, 0, 0, TAU); c.fill();
       c.fillStyle = isLoco ? spec.color : (tr.type === 'towarowy' ? ['#6b4a2f', '#54604e', '#74543a', '#4e5a66'][idx % 4] : spec.color2);
-      roundRect(c, -len / 2, -h, len, h - 8, 9); c.fill();
+      roundRect(c, cx - len / 2, -h - wheelR, len, h, 9); c.fill();
       c.fillStyle = isLoco ? spec.color2 : spec.color;
-      c.fillRect(-len / 2, -h * 0.42, len, 9);
+      c.fillRect(cx - len / 2, -h * 0.42 - wheelR, len, 9);
       if (tr.type === 'retro' && isLoco) {
         c.fillStyle = '#17191d';
-        c.fillRect(len / 2 - 34, -h - 22, 17, 26);           // komin
-        c.beginPath(); c.arc(len / 2 - 58, -h - 4, 13, 0, TAU); c.fill(); // kocioł
-        c.fillStyle = '#8a2e2e'; c.fillRect(-len / 2, -h, 44, h - 8);     // budka
+        c.fillRect(cx + len / 2 - 34, -h - wheelR - 22, 17, 26);           // komin
+        c.beginPath(); c.arc(cx + len / 2 - 58, -h - wheelR - 4, 13, 0, TAU); c.fill(); // kocioł
+        c.fillStyle = '#8a2e2e'; c.fillRect(cx - len / 2, -h - wheelR, 44, h);     // budka
       }
-      // okna
       c.fillStyle = '#cfe4ee';
       const wins = isLoco ? 2 : 5;
       for (let i = 0; i < wins; i++) {
-        const wx = -len / 2 + 14 + i * ((len - 28) / Math.max(1, wins - 0.4));
-        roundRect(c, wx, -h + 12, isLoco ? 24 : 17, 19, 4); c.fill();
+        const wx = cx - len / 2 + 14 + i * ((len - 28) / Math.max(1, wins - 0.4));
+        roundRect(c, wx, -h - wheelR + 12, isLoco ? 24 : 17, 19, 4); c.fill();
       }
       if (tr.type === 'towarowy' && !isLoco) {
         c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2;
-        for (let x = -len / 2 + 12; x < len / 2 - 6; x += 16) { c.beginPath(); c.moveTo(x, -h + 4); c.lineTo(x, -12); c.stroke(); }
+        for (let x = cx - len / 2 + 12; x < cx + len / 2 - 6; x += 16) { c.beginPath(); c.moveTo(x, -h - wheelR + 4); c.lineTo(x, -wheelR - 2); c.stroke(); }
       }
-      // drzwi otwarte na postoju
       if (tr.state === 'dwell' && tr.type !== 'towarowy') {
         c.fillStyle = '#2c3438';
-        c.fillRect(len / 2 - 26, -h + 10, 18, h - 18);
-        c.fillStyle = '#ffd98a'; c.fillRect(len / 2 - 26, -h + 10, 18, 5);
+        c.fillRect(cx + len / 2 - 26, -h - wheelR + 10, 18, h - 10);
+        c.fillStyle = '#ffd98a'; c.fillRect(cx + len / 2 - 26, -h - wheelR + 10, 18, 5);
       }
+      c.fillStyle = '#1e2126';
+      [-len / 2 + 20, -len / 2 + 42, len / 2 - 42, len / 2 - 20].forEach(off => {
+        const wx = cx + off;
+        c.beginPath(); c.arc(wx, -wheelR, wheelR, 0, TAU); c.fill();
+        c.strokeStyle = '#8a929c'; c.lineWidth = 2;
+        const a = tr.x * 0.05 + wx;
+        c.beginPath(); c.moveTo(wx, -wheelR); c.lineTo(wx + Math.cos(a) * (wheelR - 2.5), -wheelR + Math.sin(a) * (wheelR - 2.5)); c.stroke();
+      });
+      if (isLoco) drawTrainHeadlight(c, cx + len / 2 - 4, -h * 0.55 - wheelR);
+    };
+    for (let i = tr.wagons - 1; i >= 0; i--) {
+      drawUnit(total / 2 - locoLen - gap - wagonLen / 2 - i * (wagonLen + gap), false, i + 1);
     }
-    // koła
-    c.fillStyle = '#1e2126';
-    [-len / 2 + 20, -len / 2 + 42, len / 2 - 42, len / 2 - 20].forEach(wx => {
-      c.beginPath(); c.arc(wx, 14, tr.type === 'retro' && isLoco ? 13 : 10.5, 0, TAU); c.fill();
-      c.strokeStyle = '#8a929c'; c.lineWidth = 2;
-      const a = tr.x * 0.05 + wx;
-      c.beginPath(); c.moveTo(wx, 14); c.lineTo(wx + Math.cos(a) * 8, 14 + Math.sin(a) * 8); c.stroke();
-    });
-    // reflektor
-    if (isLoco) {
-      const night = darkness() > 0.35;
-      c.fillStyle = night ? '#fff2b8' : '#e8e3c8';
-      c.beginPath(); c.arc(len / 2 - 4, -h * 0.55, 6, 0, TAU); c.fill();
-      if (night) {
-        const grad = c.createRadialGradient(len / 2, -h * 0.55, 4, len / 2 + 190, -h * 0.4, 200);
-        grad.addColorStop(0, 'rgba(255,240,180,.4)'); grad.addColorStop(1, 'rgba(255,240,180,0)');
-        c.fillStyle = grad;
-        c.beginPath(); c.moveTo(len / 2, -h * 0.55); c.lineTo(len / 2 + 210, -h * 0.95); c.lineTo(len / 2 + 210, 6); c.closePath(); c.fill();
-      }
+    drawUnit(total / 2 - locoLen / 2, true, 0);
+    c.strokeStyle = '#333'; c.lineWidth = 3;
+    for (let i = 0; i < tr.wagons; i++) {
+      const x1 = total / 2 - locoLen - i * (wagonLen + gap);
+      c.beginPath(); c.moveTo(x1, -14); c.lineTo(x1 - gap, -14); c.stroke();
     }
-    c.restore();
-  };
-  // wagony od końca, lokomotywa na czele
-  for (let i = tr.wagons - 1; i >= 0; i--) {
-    const cx = frontX - dir * (locoLen + gap + wagonLen / 2 + i * (wagonLen + gap));
-    drawWagon(cx, false, i + 1);
   }
-  drawWagon(frontX - dir * locoLen / 2, true, 0);
-  // sprzęgi
-  c.strokeStyle = '#333'; c.lineWidth = 3;
-  for (let i = 0; i < tr.wagons; i++) {
-    const x1 = frontX - dir * (locoLen + i * (wagonLen + gap));
-    c.beginPath(); c.moveTo(x1, tr.laneY + 8); c.lineTo(x1 - dir * gap, tr.laneY + 8); c.stroke();
+  c.restore();
+}
+function drawTrainHeadlight(c, x, y) {
+  const night = darkness() > 0.35;
+  c.fillStyle = night ? '#fff2b8' : '#e8e3c8';
+  c.beginPath(); c.arc(x, y, 6, 0, TAU); c.fill();
+  if (night) {
+    const grad = c.createRadialGradient(x, y, 4, x + 190, y + 10, 200);
+    grad.addColorStop(0, 'rgba(255,240,180,.4)'); grad.addColorStop(1, 'rgba(255,240,180,0)');
+    c.fillStyle = grad;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + 210, y - 40); c.lineTo(x + 210, y + 55); c.closePath(); c.fill();
   }
 }
 function darkness() {
@@ -2690,7 +2699,7 @@ function drawTitleBackdrop() {
   c.strokeStyle = '#c8ccd2'; c.lineWidth = 2.5;
   c.beginPath(); c.moveTo(0, ty + 18); c.lineTo(G.W, ty + 18); c.stroke();
   const trainX = ((G.time * 95) % (G.W + 900)) - 450;
-  const fake = { type: 'osobowy', dir: 1, x: trainX, laneY: ty - 14, speed: 14, wagons: 3, state: 'approach', sway: G.time * 6 };
+  const fake = { type: 'osobowy', dir: 1, x: trainX, laneY: ty + 12, speed: 14, wagons: 3, state: 'approach', sway: G.time * 6 };
   const saveS = G.S; if (!G.S) G.S = { minutes: 1140 };
   drawStoryTrain(c, fake);
   G.S = saveS;
@@ -3148,7 +3157,31 @@ function drawFreeTrackCell(c, x, y, cell) {
 function drawFreeTrain(c, tr) {
   const spec = TRAIN_TYPES[tr.type];
   const locoPt = trackStatePoint(tr.st);
-  // pozycje wagonów ze śladu (sprzęgi, kołysanie)
+  const img = asset('train-' + tr.type);
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    // Sprite to CAŁY skład: naturalne proporcje, jeden obrót wzdłuż toru,
+    // bez doklejanych wagonów i bez niezależnych przesunięć.
+    const aspect = img.naturalWidth / img.naturalHeight;
+    const len = Math.min(1.9 + tr.wagons * 1.82, 0.92 * aspect);
+    const wid = len / aspect;
+    // Przód składu przy punkcie lokomotywy, środek cofnięty wzdłuż toru.
+    const back = len / 2 - 0.95;
+    const cx = locoPt.x - Math.cos(locoPt.angle) * back;
+    const cy = locoPt.y - Math.sin(locoPt.angle) * back;
+    // Delikatne kołysanie boczne całego składu.
+    const sway = Math.sin(tr.sway) * clamp(tr.speed / 24, 0, 1) * 0.02;
+    c.save(); c.translate(cx, cy); c.rotate(locoPt.angle); c.translate(0, sway);
+    c.fillStyle = 'rgba(0,0,0,.3)'; roundRect(c, -len / 2 + 0.04, -wid / 2 + 0.07, len, wid, 0.12); c.fill();
+    c.drawImage(img, -len / 2, -wid / 2, len, wid);
+    if (G.free.selected === tr) {
+      c.strokeStyle = 'rgba(255,217,138,.95)'; c.lineWidth = 0.05;
+      roundRect(c, -len / 2 - 0.09, -wid / 2 - 0.09, len + 0.18, wid + 0.18, 0.16); c.stroke();
+    }
+    c.restore();
+    return;
+  }
+  // Fallback bez grafiki: wagony kodem wzdłuż śladu toru (zakręty),
+  // bez kołysania pojedynczych wagonów.
   const wagonAt = behind => {
     let acc = 0, prev = locoPt;
     for (let i = 0; i < tr.trail.length; i++) {
@@ -3166,26 +3199,19 @@ function drawFreeTrain(c, tr) {
   };
   const drawUnit = (pt, isLoco, idx) => {
     const len = isLoco ? 1.9 : 1.65, wid = 0.52;
-    const sway = Math.sin(tr.sway + idx * 1.4) * clamp(tr.speed / 24, 0, 1) * 0.035;
     c.save(); c.translate(pt.x, pt.y); c.rotate(pt.angle);
-    c.translate(0, sway);
     c.fillStyle = 'rgba(0,0,0,.3)'; roundRect(c, -len / 2 + 0.04, -wid / 2 + 0.07, len, wid, 0.12); c.fill();
-    const img = isLoco ? asset('train-' + tr.type) : null;
-    if (img) {
-      c.drawImage(img, -len / 2, -wid * 0.85, len, wid * 1.7);
-    } else {
-      c.fillStyle = isLoco ? spec.color : (tr.type === 'towarowy' ? ['#6b4a2f', '#54604e', '#74543a', '#4e5a66'][(idx + tr.colorSeed) % 4] : spec.color2);
-      roundRect(c, -len / 2, -wid / 2, len, wid, 0.13); c.fill();
-      c.fillStyle = isLoco ? spec.color2 : spec.color;
-      roundRect(c, -len / 2 + 0.12, -wid / 2 + 0.09, len - 0.24, wid - 0.18, 0.09); c.fill();
-      if (isLoco) {
-        c.fillStyle = '#22303a'; roundRect(c, len / 2 - 0.52, -wid / 2 + 0.07, 0.34, wid - 0.14, 0.06); c.fill(); // kabina
-        if (tr.type === 'retro') { c.fillStyle = '#17191d'; c.beginPath(); c.arc(len / 2 - 0.2, 0, 0.13, 0, TAU); c.fill(); }
-        c.fillStyle = '#fff2b8'; c.beginPath(); c.arc(len / 2 - 0.03, 0, 0.07, 0, TAU); c.fill();
-      } else if (tr.type !== 'towarowy') {
-        c.fillStyle = 'rgba(34,48,58,.75)';
-        for (let i = 0; i < 5; i++) c.fillRect(-len / 2 + 0.18 + i * 0.3, -wid / 2 + 0.05, 0.17, 0.09);
-      }
+    c.fillStyle = isLoco ? spec.color : (tr.type === 'towarowy' ? ['#6b4a2f', '#54604e', '#74543a', '#4e5a66'][(idx + tr.colorSeed) % 4] : spec.color2);
+    roundRect(c, -len / 2, -wid / 2, len, wid, 0.13); c.fill();
+    c.fillStyle = isLoco ? spec.color2 : spec.color;
+    roundRect(c, -len / 2 + 0.12, -wid / 2 + 0.09, len - 0.24, wid - 0.18, 0.09); c.fill();
+    if (isLoco) {
+      c.fillStyle = '#22303a'; roundRect(c, len / 2 - 0.52, -wid / 2 + 0.07, 0.34, wid - 0.14, 0.06); c.fill(); // kabina
+      if (tr.type === 'retro') { c.fillStyle = '#17191d'; c.beginPath(); c.arc(len / 2 - 0.2, 0, 0.13, 0, TAU); c.fill(); }
+      c.fillStyle = '#fff2b8'; c.beginPath(); c.arc(len / 2 - 0.03, 0, 0.07, 0, TAU); c.fill();
+    } else if (tr.type !== 'towarowy') {
+      c.fillStyle = 'rgba(34,48,58,.75)';
+      for (let i = 0; i < 5; i++) c.fillRect(-len / 2 + 0.18 + i * 0.3, -wid / 2 + 0.05, 0.17, 0.09);
     }
     if (G.free.selected === tr && isLoco) {
       c.strokeStyle = 'rgba(255,217,138,.95)'; c.lineWidth = 0.05;

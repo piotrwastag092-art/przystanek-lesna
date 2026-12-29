@@ -1,7 +1,7 @@
 'use strict';
 /* Przystanek Leśna — service worker: gra działa offline po pierwszym wczytaniu.
    Strategia: cache-first dla plików gry, network-first dla reszty (grafiki). */
-const CACHE = 'przystanek-lesna-v1';
+const CACHE = 'przystanek-lesna-v1.0.1';
 const CORE = ['./', 'index.html', 'styles.css', 'game.js', 'README.md'];
 
 self.addEventListener('install', event => {
