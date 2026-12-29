@@ -134,7 +134,7 @@ są eksportowane przez guard `module.exports`, więc harness działa bez przegl�
 | `sw.js` | service worker (offline) |
 | `assets/` | opcjonalne grafiki (patrz wyżej) |
 
-## Wersja 1.0.1
+## Wersja 1.0.2
 
 - Pociągi (fabuła i Free Play) rysowane jako cały skład ze sprite'a w naturalnych proporcjach, koła dokładnie na szynach — bez deformacji, doklejanych wagonów i dodatkowych kół.
 - Responsywny HUD na małe okna: panele/dialog/modal mieszczą się w ekranie ze scrollem, pasek narzędzi Free Play przewijalny.

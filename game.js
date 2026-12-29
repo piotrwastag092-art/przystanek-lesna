@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   PRZYSTANEK LEŚNA 1.0.1
+   PRZYSTANEK LEŚNA 1.0.2
    Piotrek (deadpan, technika) + Marcin (emocjonalny, pasażerowie/bufet)
    + Lucyfer, kot-zawiadowca. 30 dni na uratowanie małej stacji.
    Czysty HTML/CSS/JS/Canvas, bez zależności. Działa na GitHub Pages

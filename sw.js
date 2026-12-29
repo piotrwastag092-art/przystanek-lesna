@@ -1,8 +1,9 @@
 'use strict';
-/* Przystanek Leśna — service worker: gra działa offline po pierwszym wczytaniu.
-   Strategia: cache-first dla plików gry, network-first dla reszty (grafiki). */
-const CACHE = 'przystanek-lesna-v1.0.1';
-const CORE = ['./', 'index.html', 'styles.css', 'game.js', 'README.md'];
+/* Przystanek Leśna — service worker.
+   Kod gry (HTML/JS/CSS): network-first, żeby poprawki docierały od razu;
+   cache tylko jako fallback offline. Grafiki: cache-first (szybko i offline). */
+const CACHE = 'przystanek-lesna-v1.0.2';
+const CORE = ['./', 'index.html', 'styles.css', 'game.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -24,17 +25,9 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  const isCore = CORE.some(p => url.pathname.endsWith(p.replace('./', '/')) || url.pathname.endsWith('/'));
-  if (isCore) {
-    event.respondWith(
-      caches.match(event.request).then(hit => hit || fetch(event.request).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        return res;
-      }))
-    );
-  } else {
-    // Grafiki assets/ i inne: najpierw sieć (świeże wersje), potem cache (offline).
+  const isCode = /\.(html|js|css)$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isCode) {
+    // Network-first: zawsze świeży kod, cache tylko gdy brak sieci.
     event.respondWith(
       fetch(event.request).then(res => {
         if (res.ok) {
@@ -42,7 +35,21 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE).then(cache => cache.put(event.request, copy));
         }
         return res;
-      }).catch(() => caches.match(event.request))
+      }).catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
+  } else {
+    // Grafiki: cache-first, w tle odświeżanie z sieci.
+    event.respondWith(
+      caches.match(event.request).then(hit => {
+        const net = fetch(event.request).then(res => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then(cache => cache.put(event.request, copy));
+          }
+          return res;
+        }).catch(() => hit);
+        return hit || net;
+      })
     );
   }
 });
