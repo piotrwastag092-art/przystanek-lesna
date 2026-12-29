@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Przystanek Leśna — Piotrek, Marcin i Lucyfer ratują stację</title>
+<meta name="description" content="Przytulna gra o małej stacji kolejowej: Piotrek, Marcin i kot-zawiadowca Lucyfer mają 30 dni, by uratować Przystanek Leśna. Plus Free Play z edytorem torów.">
+<meta name="theme-color" content="#1d2b26">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%231d2b26'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%F0%9F%9A%89%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="gameCanvas" aria-label="Plansza gry Przystanek Leśna"></canvas>
+
+<!-- Dyskretny HUD (F9 ukrywa) -->
+<div id="hud" class="hidden">
+  <div id="hudLeft">
+    <span id="hudDay" title="Dzień i pora roku">Dzień 1/30</span>
+    <span id="hudClock" title="Godzina">06:00</span>
+    <span id="hudWeather" title="Pogoda">☀️</span>
+  </div>
+  <div id="hudMid">
+    <span id="hudMoney" title="Budżet stacji">💰 0 zł</span>
+    <span id="hudRep" title="Reputacja stacji">⭐ 0</span>
+    <span id="hudClean" title="Czystość peronów">🧹 0%</span>
+  </div>
+  <div id="hudRight">
+    <span id="hudChar" title="Aktywna postać (Q przełącza)">🧍 Piotrek</span>
+    <span id="hudNeeds" title="Energia / jedzenie / nastrój aktywnej postaci"></span>
+    <button id="btnMute" class="hudBtn" title="Wycisz / włącz dźwięk (N)">🔊</button>
+    <button id="btnMenu" class="hudBtn" title="Menu główne (Esc)">☰</button>
+  </div>
+</div>
+
+<div id="announcement" class="hidden" role="status"></div>
+<div id="toast" class="hidden" role="status"></div>
+<div id="prompt" class="hidden"></div>
+<div id="objective" class="hidden"></div>
+
+<!-- Panel boczny: rozkład / zadania / budżet / mapa / pomoc / ustawienia -->
+<aside id="panel" class="hidden" aria-label="Panel gry">
+  <div id="panelHead">
+    <h2 id="panelTitle">Panel</h2>
+    <button id="panelClose" title="Zamknij (Esc)">✕</button>
+  </div>
+  <div id="panelBody"></div>
+</aside>
+
+<!-- Dialogi -->
+<div id="dialogue" class="hidden" role="dialog" aria-modal="true">
+  <div id="dlgName">—</div>
+  <div id="dlgText"></div>
+  <div id="dlgChoices"></div>
+</div>
+
+<!-- Pasek narzędzi Free Play -->
+<div id="freeBar" class="hidden">
+  <div id="freeTools" role="toolbar" aria-label="Narzędzia edytora"></div>
+  <div id="freeActions"></div>
+  <div id="freeInfo"></div>
+</div>
+
+<!-- Ekran tytułowy -->
+<div id="titleScreen">
+  <div id="titleCard">
+    <div id="titleSign">
+      <div id="titleSmall">PKP · linia 213 · km 42,7</div>
+      <h1>Przystanek Leśna</h1>
+      <div id="titleSub">Piotrek, Marcin i kot-zawiadowca Lucyfer mają <b>30 dni</b>,<br>by uratować małą stację przed zamknięciem.</div>
+    </div>
+    <nav id="titleMenu">
+      <button id="btnStory" class="bigBtn">🚂&ensp;Fabuła — nowa gra</button>
+      <button id="btnContinue" class="bigBtn">▶&ensp;Kontynuuj</button>
+      <button id="btnFree" class="bigBtn">🛤️&ensp;Free Play — edytor torów</button>
+      <button id="btnHelp" class="bigBtn small">❓&ensp;Pomoc i sterowanie</button>
+      <button id="btnSettings" class="bigBtn small">⚙️&ensp;Ustawienia</button>
+    </nav>
+    <div id="titleFoot">WASD/strzałki — ruch · E — interakcja · Q — przełącz Piotrka/Marcina · F9 — ukryj HUD<br>
+    <span id="titleSaveInfo"></span></div>
+  </div>
+</div>
+
+<!-- Modal ogólny (podsumowanie dnia, finał, potwierdzenia) -->
+<div id="modal" class="hidden" role="dialog" aria-modal="true">
+  <div id="modalCard">
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div id="modalButtons"></div>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+<div id="touchHint" class="hidden">📱 Dotyk: lewa połowa ekranu = ruch, stuknij postać/obiekt = interakcja, dwa palce = przełącz postać.</div>
+
+<script src="game.js"></script>
+</body>
+</html>
